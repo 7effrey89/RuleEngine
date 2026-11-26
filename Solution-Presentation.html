@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rule-based forecasting | Solution overview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a1020;
+      --surface: #121d32;
+      --line: #2a3952;
+      --text: #f4f7fb;
+      --muted: #a7b6c9;
+      --teal: #6de0c2;
+      --blue: #90b8ff;
+      --orange: #ffc284;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #070d18;
+      color: var(--text);
+      font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    .shell { max-width: 1440px; margin: auto; padding: 28px 28px 20px; }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      min-height: 690px;
+      border: 1px solid #273550;
+      border-radius: 20px;
+      background:
+        radial-gradient(ellipse at 87% 2%, rgba(52, 126, 154, .19), transparent 35%),
+        radial-gradient(ellipse at 5% 100%, rgba(65, 87, 161, .13), transparent 37%),
+        var(--bg);
+      box-shadow: 0 24px 80px #0006;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: linear-gradient(to bottom, #0007, transparent 75%);
+    }
+    .slide {
+      position: relative;
+      min-height: 690px;
+      padding: 62px 76px 55px;
+    }
+    .slide[hidden] { display: none; }
+    .eyebrow {
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; display: inline-block; width: 23px; height: 2px; margin: 0 10px 4px 0; background: var(--teal); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(44px, 5.3vw, 76px); line-height: 1.05; letter-spacing: -.055em; font-weight: 730; }
+    h2 { font-size: clamp(32px, 3.4vw, 48px); line-height: 1.12; letter-spacing: -.04em; font-weight: 700; }
+    h3 { font-size: 18px; letter-spacing: -.015em; }
+    .intro { color: var(--muted); font-size: 18px; max-width: 780px; margin-top: 15px; }
+    .muted { color: var(--muted); }
+    .accent { color: var(--teal); }
+    .small { font-size: 13px; }
+    .mono { font-family: Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+    .header { margin-bottom: 32px; }
+    .header .eyebrow { margin-bottom: 14px; }
+    .hero { display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; gap: 65px; min-height: 570px; }
+    .hero h1 { margin: 22px 0; }
+    .hero-copy { max-width: 620px; color: #b7c8da; font-size: 19px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 27px; }
+    .pill { border: 1px solid #3b5068; border-radius: 999px; padding: 6px 12px; color: #c5d5e4; font-size: 12px; }
+    .hero-art { border: 1px solid #334964; border-radius: 18px; padding: 28px; background: #111d31e8; box-shadow: 0 20px 60px #0003; }
+    .art-label { display: flex; justify-content: space-between; color: #a7bed3; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .art-row { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 15px; border: 1px solid #30445e; border-radius: 10px; background: #182841; }
+    .art-icon { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; border-radius: 9px; background: #214e54; color: var(--teal); font-weight: 800; }
+    .art-row strong { display: block; font-size: 14px; }
+    .art-row span { color: var(--muted); font-size: 12px; }
+    .art-line { width: 2px; height: 17px; margin: 0 0 0 32px; background: #4a6781; }
+    .hero-foot { margin-top: 20px; font-size: 12px; color: #91a4ba; }
+    .grid { display: grid; gap: 16px; }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card { border: 1px solid var(--line); border-radius: 14px; padding: 24px; background: #142037d9; }
+    .card h3 { margin: 12px 0 9px; }
+    .card p { color: #b8c6d6; font-size: 14px; }
+    .tag { display: inline-block; padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #24413e; color: var(--teal); }
+    .tag.blue { color: var(--blue); background: #273955; }
+    .tag.orange { color: var(--orange); background: #49382d; }
+    .tag.gray { color: #b3c2d1; background: #303e50; }
+    .path { font-size: 13px; color: #d7e6f4; margin-top: 18px; }
+    .flow { display: grid; grid-template-columns: 1fr 36px 1.15fr 36px 1fr; align-items: stretch; gap: 8px; }
+    .flow-arrow { display: grid; place-items: center; color: var(--teal); font-size: 28px; }
+    .flow-box { border: 1px solid #3a526a; border-radius: 14px; padding: 22px; background: #142238; }
+    .flow-box strong { display: block; margin: 12px 0 4px; font-size: 18px; }
+    .flow-box p { color: var(--muted); font-size: 13px; }
+    .flow-box.center { background: linear-gradient(150deg, #173b45, #152a3a); border-color: #3b7c76; }
+    .under-note { margin-top: 22px; padding: 16px 19px; border-left: 3px solid var(--teal); background: #14262d; color: #c0d7d4; font-size: 14px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; background: #111d31; }
+    th { color: #9fb3c9; font-size: 11px; text-transform: uppercase; letter-spacing: .09em; background: #19273c; }
+    th, td { padding: 13px 15px; border-bottom: 1px solid #26384e; vertical-align: middle; }
+    .compact-table th, .compact-table td { padding: 10px 8px; font-size: 12px; }
+    tr:last-child td { border-bottom: 0; }
+    .dim { color: #8796a8; }
+    .winner { color: var(--teal); font-weight: 700; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .formula { margin: 20px 0 14px; padding: 15px; border-radius: 8px; background: #0b1525; color: #e6f5f2; font-size: clamp(14px, 1.5vw, 18px); }
+    .quartiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 18px; }
+    .quartiles span { text-align: center; border-radius: 5px; background: #285762; padding: 8px 3px; color: #c5eee6; font-size: 12px; }
+    .numbered { counter-reset: steps; }
+    .step { display: grid; grid-template-columns: 35px 1fr; gap: 12px; padding: 13px 0; border-bottom: 1px solid #293a4f; }
+    .step:last-child { border-bottom: 0; }
+    .step::before { counter-increment: steps; content: counter(steps, decimal-leading-zero); color: var(--teal); font-weight: 700; font-size: 12px; padding-top: 3px; }
+    .step strong { display: block; font-size: 15px; }
+    .step p { margin-top: 3px; font-size: 13px; color: var(--muted); }
+    .code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 16px 0 0; padding: 17px; border: 1px solid #31445c; border-radius: 9px; background: #091422; color: #d1ece5; font: 13px/1.6 Consolas, "Courier New", monospace; }
+    .keyline { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; color: #9eb4c9; font-size: 13px; }
+    .keyline span { border: 1px solid #344a61; border-radius: 6px; padding: 6px 10px; }
+    .footer { position: absolute; bottom: 23px; left: 76px; right: 76px; display: flex; justify-content: space-between; color: #7f95aa; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+    .controls { display: flex; align-items: center; gap: 15px; padding: 18px 2px 0; }
+    .controls button { border: 1px solid #34455d; background: #162238; color: #edf5fc; border-radius: 9px; padding: 9px 16px; cursor: pointer; }
+    .controls button:hover:not(:disabled) { background: #253b53; }
+    .controls button:disabled { opacity: .38; cursor: default; }
+    .counter { color: #b5c5d5; font-variant-numeric: tabular-nums; min-width: 50px; text-align: center; }
+    .progress { flex: 1; height: 3px; border-radius: 3px; background: #25344a; overflow: hidden; }
+    .progress span { display: block; height: 100%; background: var(--teal); transition: width .2s ease; }
+    .hint { color: #8396aa; font-size: 12px; }
+    @media (max-width: 850px) {
+      .shell { padding: 12px; }
+      .slide { min-height: 0; padding: 38px 26px 70px; }
+      .stage { min-height: 0; }
+      .hero, .three, .two, .compare { grid-template-columns: 1fr; }
+      .hero { gap: 28px; min-height: 0; }
+      .hero-art { padding: 18px; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); height: 28px; }
+      .footer { left: 26px; right: 26px; bottom: 20px; }
+      .hint { display: none; }
+      th, td { padding: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .progress span { transition: none; } }
+    @media print {
+      @page { size: landscape; margin: 0; }
+      body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .shell { max-width: none; padding: 0; }
+      .stage { border: 0; border-radius: 0; overflow: visible; box-shadow: none; }
+      .slide, .slide[hidden] { display: block !important; height: 100vh; min-height: 0; break-after: page; page-break-after: always; }
+      .slide:last-child { break-after: auto; page-break-after: auto; }
+      .controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="stage">
+      <section class="slide" aria-label="Slide 1: Introduction">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Microsoft Fabric · Solution overview</div>
+            <h1>Forecasting,<br><span class="accent">guided by rules.</span></h1>
+            <p class="hero-copy">A configurable way to choose the right calculation for each project and month — without hardcoding business exceptions into the source data.</p>
+            <div class="pills"><span class="pill">Monthly project data</span><span class="pill">Priority-based overrides</span><span class="pill">Traceable fact output</span></div>
+          </div>
+          <div class="hero-art" aria-label="Source data and rules flow into a forecast">
+            <div class="art-label"><span>Solution at a glance</span><span>01 / 03</span></div>
+            <div class="art-row"><div class="art-icon">01</div><div><strong>Monthly source</strong><span>Projects and production amounts</span></div></div>
+            <div class="art-line"></div>
+            <div class="art-row"><div class="art-icon">02</div><div><strong>Rule resolution</strong><span>One winning rule per project-month</span></div></div>
+            <div class="art-line"></div>
+            <div class="art-row"><div class="art-icon">03</div><div><strong>Forecast facts</strong><span>Results with rule and run lineage</span></div></div>
+            <div class="hero-foot">CowiWarehouse → PipelineCalculation notebook → Forecast_Lakehouse</div>
+          </div>
+        </div>
+        <div class="footer"><span>Rule-based forecast</span><span>Concept &amp; implementation</span></div>
+      </section>
+
+      <section class="slide" aria-label="Slide 2: Architecture" hidden>
+        <div class="header"><div class="eyebrow">01 · Architecture</div><h2>Three ingredients. One flow.</h2><p class="intro">Run the notebook directly. It loads the data and active rules, chooses a calculation, then saves the result.</p></div>
+        <div class="flow">
+          <div class="flow-box"><span class="tag blue">Warehouse</span><strong>Monthly source</strong><p class="mono">CowiWarehouse<br>dbo.CowiPipeline</p><p class="path">Project, month, production, win chance and department</p></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-box center"><span class="tag">Spark notebook</span><strong>PipelineCalculation</strong><p>Reads rules from <span class="mono">RuleDatabase.dbo.Rules</span>, resolves matches, then calculates.</p><div class="keyline"><span>Match</span><span>Rank</span><span>Calculate</span></div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-box"><span class="tag orange">Lakehouse</span><strong>Forecast facts</strong><p class="mono">Forecast_Lakehouse<br>dbo.fct_cowipipeline</p><p class="path">One result per project, month and run</p></div>
+        </div>
+        <div class="under-note"><strong>Rules supply configuration; the Warehouse supplies monthly amounts.</strong> The notebook takes one snapshot of active Pipeline Type rules per run; there is no per-row notebook invocation.</div>
+        <div class="footer"><span>Flow</span><span>Warehouse → notebook → Lakehouse</span></div>
+      </section>
+
+      <section class="slide" aria-label="Slide 3: Monthly source data" hidden>
+        <div class="header"><div class="eyebrow">02 · Source data</div><h2>The input is already monthly.</h2><p class="intro">Each source row represents one project in one calendar month. Production is that month's amount — not the project total.</p></div>
+        <div class="grid two">
+          <div class="card">
+            <span class="tag blue">Input grain</span><h3>ProjectID + ForecastMonth</h3>
+            <div class="table-wrap"><table class="compact-table"><thead><tr><th>Project</th><th>Month</th><th>Amount</th><th>Win %</th></tr></thead><tbody><tr><td>1001</td><td>Jan</td><td>100</td><td>80%</td></tr><tr><td>1001</td><td>Feb</td><td>120</td><td>80%</td></tr><tr><td>1001</td><td>Mar</td><td>90</td><td>80%</td></tr></tbody></table></div>
+            <p class="small" style="margin-top: 12px">Illustrative values, not the sample seed amounts.</p>
+          </div>
+          <div class="card">
+            <span class="tag">What the notebook checks</span>
+            <div class="numbered">
+              <div class="step"><div><strong>Unique project-months</strong><p>No duplicate rows or missing calendar months within a project.</p></div></div>
+              <div class="step"><div><strong>Valid project dates</strong><p>Start, end and rounded Duration are consistent within each project.</p></div></div>
+              <div class="step"><div><strong>No redistribution</strong><p>The notebook retains monthly source amounts; it does not divide them by Duration again.</p></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer"><span>Source contract</span><span>Project-month grain</span></div>
+      </section>
+
+      <section class="slide" aria-label="Slide 4: Rule selection" hidden>
+        <div class="header"><div class="eyebrow">03 · Rule selection</div><h2>Match many. Execute one.</h2><p class="intro">For each project-month, match active rules by Scope and choose the highest Priority. An empty scope <span class="mono">{}</span> matches every row.</p></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Rule match examples; scroll horizontally if needed"><table>
+          <thead><tr><th>Rule</th><th>Scope</th><th>Priority</th><th>Active?</th><th>Project 1001 · Engineering</th></tr></thead>
+          <tbody>
+            <tr><td>1 · Linear</td><td class="mono">{}</td><td>0</td><td>Yes</td><td>Matches</td></tr>
+            <tr><td>2 · S-Curve</td><td>Engineering</td><td>100</td><td>Yes</td><td>Matches</td></tr>
+            <tr><td>5 · S-Curve</td><td>Project 1001 <strong>and</strong> Engineering</td><td>200</td><td>Yes</td><td class="winner">✓ Winner</td></tr>
+            <tr class="dim"><td>6 · S-Curve</td><td>Project 1001 <strong>and</strong> Engineering</td><td>1000</td><td>No</td><td>Excluded</td></tr>
+          </tbody>
+        </table></div>
+        <div class="under-note"><strong>All scope conditions are ANDed.</strong> ProjectID accepts an integer or integer string. Equal top priorities or no match fail the run rather than choosing arbitrarily.</div>
+        <p class="muted small" style="margin-top: 10px">Example uses the supplied rule seed. Other scopes, such as the active project 1005 override, are also supported.</p>
+        <div class="footer"><span>Rule resolution</span><span>Highest active matching priority</span></div>
+      </section>
+
+      <section class="slide" aria-label="Slide 5: Calculation rules" hidden>
+        <div class="header"><div class="eyebrow">04 · Calculation</div><h2>Two implementations, clearly separated.</h2><p class="intro">RuleName and RuleVersion select the notebook implementation. Only the winning rule calculates each row.</p></div>
+        <div class="compare">
+          <div class="card">
+            <span class="tag blue">Linear Distribution · V1</span><h3>Apply the win chance</h3>
+            <div class="formula mono">Monthly production × (Winchance / 100)</div>
+            <p>Example: 100 × 80% = <strong>80</strong>. Cohort is empty for this rule.</p>
+          </div>
+          <div class="card">
+            <span class="tag orange">S-Curve Distribution · V1</span><h3>Apply a cohort multiplier</h3>
+            <div class="formula mono">Monthly production × Param[cohort]</div>
+            <p>The project's calendar months are placed into four position-based cohorts. The selected rule supplies four multipliers.</p>
+            <div class="quartiles"><span>Cohort 1</span><span>Cohort 2</span><span>Cohort 3</span><span>Cohort 4</span></div>
+          </div>
+        </div>
+        <div class="under-note"><strong>Important:</strong> S-Curve values are literal multipliers, not percentages; <span class="mono">35</span> means × 35. This version does not apply Winchance. Short projects may skip cohorts.</div>
+        <div class="footer"><span>Rule implementations</span><span>One formula per selected rule</span></div>
+      </section>
+
+      <section class="slide" aria-label="Slide 6: Configuring rules" hidden>
+        <div class="header"><div class="eyebrow">05 · Configuration</div><h2>Change the scope, not the rule name.</h2><p class="intro">Store business-specific conditions and parameters in SQL. The rule name and version must match an implemented notebook cell.</p></div>
+        <div class="grid two">
+          <div class="card"><span class="tag">Example scope</span><h3>Target a specific project and department</h3><div class="code">{
+  "ProjectID": "1001",
+  "Department": "Engineering"
+}</div><p style="margin-top: 14px">Both fields must match. <span class="mono">"1001"</span> is converted for an integer source column.</p></div>
+          <div class="card"><span class="tag blue">Example parameters</span><h3>Configure the S-Curve multipliers</h3><div class="code">{
+  "cohort1": 1, "cohort2": 2,
+  "cohort3": 3, "cohort4": 4
+}</div><p style="margin-top: 14px">Choose <span class="mono">S-Curve Distribution</span>, version <span class="mono">1</span>, a priority, and whether the rule is active.</p></div>
+        </div>
+        <div class="footer"><span>Configuration</span><span>Scope + parameters + priority</span></div>
+      </section>
+
+      <section class="slide" aria-label="Slide 7: Output and safeguards" hidden>
+        <div class="header"><div class="eyebrow">06 · Output &amp; safeguards</div><h2>Results you can explain.</h2><p class="intro">Each append preserves the forecast together with the rule and run that produced it.</p></div>
+        <div class="grid three">
+          <div class="card"><span class="tag blue">Grain</span><h3>One row per project-month-run</h3><p>Each row carries the original source amount, <span class="mono">Weighted_Pipeline</span>, month and cohort.</p><div class="keyline"><span>ProjectID</span><span>ForecastMonth</span><span>RunID</span></div></div>
+          <div class="card"><span class="tag">Lineage</span><h3>See which rule won</h3><p>RuleID, RuleName, RuleVersion, Priority and run timestamp accompany each forecast value.</p><div class="keyline"><span>RuleID</span><span>RuleVersion</span><span>Rundatetime</span></div></div>
+          <div class="card"><span class="tag orange">Protection</span><h3>Validate before writing</h3><p>Invalid rules, ambiguous matches and invalid output fail the run. A reused RunID is rejected.</p><div class="keyline"><span>Validate</span><span>Append</span><span>Read back</span></div></div>
+        </div>
+        <div class="under-note"><strong>History is retained.</strong> Each run appends its facts in a Delta commit, then checks the saved row count and previews the saved rows.</div>
+        <div class="footer"><span>Forecast fact table</span><span>Append-only run history</span></div>
+      </section>
+
+      <section class="slide" aria-label="Slide 8: Deployment" hidden>
+        <div class="header"><div class="eyebrow">07 · Getting started</div><h2>Share the solution. Connect your workspace.</h2><p class="intro">The repository is portable, but its data services must be created and configured in the destination Fabric workspace.</p></div>
+        <div class="grid two">
+          <div class="card">
+            <span class="tag">Deployment sequence</span>
+            <div class="numbered">
+              <div class="step"><div><strong>Create the three Fabric items</strong><p>RuleDatabase, CowiWarehouse and schema-enabled Forecast_Lakehouse.</p></div></div>
+              <div class="step"><div><strong>Create and seed the SQL tables</strong><p>Run Rules.sql in the SQL database and CowiPipeline.sql in the Warehouse once.</p></div></div>
+              <div class="step"><div><strong>Deploy or import the notebook</strong><p>The deployment script binds the target services; manual import requires connection values and a Lakehouse attachment.</p></div></div>
+              <div class="step"><div><strong>Run when ready</strong><p>Inspect the notebook, run it directly, then review the forecasts and saved-run preview.</p></div></div>
+            </div>
+          </div>
+          <div class="card"><span class="tag blue">Portable assets</span><h3>Start with the README</h3><p>The repository includes the notebook, SQL setup scripts, deployment helper and focused local tests.</p><div class="code">Rules.sql
+CowiPipeline.sql
+PipelineCalculation.ipynb
+Deploy-Forecast.ps1</div><p style="margin-top: 14px">No workspace credentials are packaged. Deployment does not execute the forecast.</p></div>
+        </div>
+        <div class="footer"><span>From source to Fabric</span><span>Review → configure → run</span></div>
+      </section>
+    </div>
+    <nav class="controls" aria-label="Slide navigation">
+      <button id="previous" type="button" aria-label="Previous slide">← Previous</button>
+      <div class="counter" id="counter" aria-live="polite"></div>
+      <button id="next" type="button" aria-label="Next slide">Next →</button>
+      <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+      <span class="hint">Use arrow keys · Print for PDF</span>
+    </nav>
+  </main>
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll(".slide")];
+      const previous = document.getElementById("previous");
+      const next = document.getElementById("next");
+      const counter = document.getElementById("counter");
+      const progress = document.getElementById("progress");
+      let current = 0;
+
+      function show(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((slide, i) => { slide.hidden = i !== current; });
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        counter.textContent = `${String(current + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+        progress.style.width = `${(current + 1) / slides.length * 100}%`;
+      }
+
+      previous.addEventListener("click", () => show(current - 1));
+      next.addEventListener("click", () => show(current + 1));
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input, textarea, select")) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") { event.preventDefault(); show(current + 1); }
+        if (event.key === "ArrowLeft" || event.key === "PageUp") { event.preventDefault(); show(current - 1); }
+        if (event.key === "Home") { event.preventDefault(); show(0); }
+        if (event.key === "End") { event.preventDefault(); show(slides.length - 1); }
+      });
+      show(0);
+    })();
+  </script>
+</body>
+</html>

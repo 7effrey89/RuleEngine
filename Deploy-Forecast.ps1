@@ -112,10 +112,10 @@ Get-OneItem -Items $items -Name 'CowiWarehouse' -Type 'Warehouse' | Out-Null
 $rulesItem = Get-OneItem -Items $items -Name 'RuleDatabase' -Type 'SQLDatabase'
 if (-not $AllowOverwrite) {
     $existing = @($items | Where-Object {
-        $_.displayName -ceq 'PipelineType' -and $_.type -eq 'Notebook'
+        $_.displayName -ceq 'PipelineCalculation' -and $_.type -eq 'Notebook'
     })
     if ($existing.Count) {
-        throw 'PipelineType already exists; use -AllowOverwrite to replace its definition.'
+        throw 'PipelineCalculation already exists; use -AllowOverwrite to replace its definition.'
     }
 }
 $rulesDatabase = Invoke-Fabric -Method GET `
@@ -123,7 +123,7 @@ $rulesDatabase = Invoke-Fabric -Method GET `
 $rulesServer = ([string]$rulesDatabase.properties.serverFqdn) -replace ',1433$', ''
 $rulesDatabaseName = [string]$rulesDatabase.properties.databaseName
 
-$notebook = Get-Content -Raw "$PSScriptRoot\PipelineType.ipynb" | ConvertFrom-Json -AsHashtable
+$notebook = Get-Content -Raw "$PSScriptRoot\PipelineCalculation.ipynb" | ConvertFrom-Json -AsHashtable
 if (-not $notebook.metadata.dependencies) { $notebook.metadata.dependencies = @{} }
 $notebook.metadata.dependencies.lakehouse = @{
     default_lakehouse = $lakehouse.id
@@ -133,7 +133,7 @@ $notebook.metadata.dependencies.lakehouse = @{
 }
 Set-NotebookRulesConnection -Notebook $notebook -Server $rulesServer -Database $rulesDatabaseName
 $content = $notebook | ConvertTo-Json -Depth 100
-$calculationNotebook = Publish-Definition -Name 'PipelineType' -Type Notebook `
+$calculationNotebook = Publish-Definition -Name 'PipelineCalculation' -Type Notebook `
     -PartPath 'notebook-content.ipynb' -Content $content -Format ipynb
 
 @{

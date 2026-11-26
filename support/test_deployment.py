@@ -14,7 +14,7 @@ PWSH = shutil.which("pwsh")
 @unittest.skipUnless(PWSH, "PowerShell 7 is required to test the deployment script")
 class DeploymentTests(unittest.TestCase):
     def test_shareable_notebook_has_no_outputs_or_workspace_bindings(self):
-        notebook = json.loads((ROOT / "PipelineType.ipynb").read_text(encoding="utf-8"))
+        notebook = json.loads((ROOT / "PipelineCalculation.ipynb").read_text(encoding="utf-8"))
         self.assertNotIn("lakehouse", notebook["metadata"].get("dependencies", {}))
         params = next(cell for cell in notebook["cells"] if "parameters" in cell["metadata"].get("tags", []))
         source = "".join(params["source"])
@@ -54,7 +54,7 @@ function Invoke-Fabric {
             @{ id = 'database-id'; displayName = 'RuleDatabase'; type = 'SQLDatabase' }
         )
         if ($env:EXISTING -eq 'notebook') {
-            $items += @{ id = 'old-notebook'; displayName = 'PipelineType'; type = 'Notebook' }
+            $items += @{ id = 'old-notebook'; displayName = 'PipelineCalculation'; type = 'Notebook' }
         }
         return @{ value = $items }
     }
@@ -102,6 +102,7 @@ try { & ([scriptblock]::Create($body)) | Out-Null } catch { $failure = $_.Except
         self.assertIsNone(result["error"])
         self.assertEqual(len(result["posts"]), 1)
         self.assertEqual(result["posts"][0]["type"], "Notebook")
+        self.assertEqual(result["posts"][0]["displayName"], "PipelineCalculation")
         notebook = json.loads(base64.b64decode(result["posts"][0]["definition"]["parts"][0]["payload"]))
         params = next(cell for cell in notebook["cells"] if "parameters" in cell["metadata"].get("tags", []))
         source = "".join(params["source"])

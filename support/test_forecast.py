@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
-NOTEBOOK_SOURCE = Path(__file__).resolve().parent.parent / "PipelineType.ipynb"
+NOTEBOOK_SOURCE = Path(__file__).resolve().parent.parent / "PipelineCalculation.ipynb"
 
 
 def read_notebook_source():
@@ -42,7 +42,7 @@ def load_helpers():
     tree = ast.parse(source)
     functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
     namespace = {"json": json, "math": math, "re": re, "IntegralType": IntegralType}
-    exec(compile(ast.Module(body=functions, type_ignores=[]), "PipelineType.ipynb", "exec"), namespace)
+    exec(compile(ast.Module(body=functions, type_ignores=[]), "PipelineCalculation.ipynb", "exec"), namespace)
     return namespace
 
 
@@ -149,7 +149,7 @@ class RuleInputTests(unittest.TestCase):
             "BooleanType": OtherType, "DateType": OtherType, "TimestampType": OtherType,
             "convert_scope_value": self.convert_scope_value,
         }
-        exec(compile(selection, "PipelineType.ipynb", "exec"), namespace)
+        exec(compile(selection, "PipelineCalculation.ipynb", "exec"), namespace)
         self.assertEqual(namespace["candidates"][0].rows, [rows[0]])
 
     def test_rejects_invalid_shared_rule_configuration(self):
@@ -200,7 +200,7 @@ class RunMetadataTests(unittest.TestCase):
         clock = Mock()
         clock.now.return_value = datetime(2026, 11, 26, 11, 25, 39, 654321, tzinfo=timezone.utc)
         namespace = {"datetime": clock, "timezone": timezone}
-        exec(compile(ast.Module(body=[default], type_ignores=[]), "PipelineType.ipynb", "exec"), namespace)
+        exec(compile(ast.Module(body=[default], type_ignores=[]), "PipelineCalculation.ipynb", "exec"), namespace)
         self.assertEqual(namespace["run_id"], "2026-11-26T11:25:39.654321Z")
         clock.now.assert_called_once_with(timezone.utc)
 
@@ -218,7 +218,7 @@ class RunMetadataTests(unittest.TestCase):
         clock = Mock()
         clock.now.return_value = datetime(2026, 11, 26, 10, 40, 12, 123456, tzinfo=timezone.utc)
         namespace = {"run_id": run_id, "datetime": clock, "timezone": timezone}
-        exec(compile(ast.Module(body=assignments, type_ignores=[]), "PipelineType.ipynb", "exec"), namespace)
+        exec(compile(ast.Module(body=assignments, type_ignores=[]), "PipelineCalculation.ipynb", "exec"), namespace)
         clock.now.assert_called_once_with(timezone.utc)
         return namespace
 
@@ -267,7 +267,7 @@ class MonthlyAmountTests(unittest.TestCase):
             months_between=lambda end, start: (end.year - start.year) * 12 + end.month - start.month,
         )
         expression = ast.fix_missing_locations(ast.Expression(ScalarCasts().visit(expression)))
-        return eval(compile(expression, "PipelineType.ipynb", "eval"), {
+        return eval(compile(expression, "PipelineCalculation.ipynb", "eval"), {
             "F": functions, "multipliers": [10, 35, 111, 20],
         })
 
@@ -323,7 +323,7 @@ class PreviewTests(unittest.TestCase):
                                "Param": {"cohort1": 10, "cohort2": 35, "cohort3": 111, "cohort4": 20}}],
                     "math": math, "display": display,
                 }
-                exec(compile(cell, "PipelineType.ipynb", "exec"), namespace)
+                exec(compile(cell, "PipelineCalculation.ipynb", "exec"), namespace)
                 self.assertEqual(namespace["calculated"], [frame])
                 self.assertIn((section.removesuffix(" V1"), 1), namespace["implemented_rules"])
                 frame.orderBy.assert_called_once_with("ProjectID", "ForecastMonth")
@@ -348,7 +348,7 @@ class PreviewTests(unittest.TestCase):
                 for rule_id in (2, 5)
             ],
         }
-        exec(compile(cell, "PipelineType.ipynb", "exec"), namespace)
+        exec(compile(cell, "PipelineCalculation.ipynb", "exec"), namespace)
         self.assertEqual(namespace["implemented_rules"], {("S-Curve Distribution", 1)})
         self.assertEqual(namespace["calculated"], [frame, frame])
         self.assertEqual(namespace["display"].call_count, 2)
@@ -369,13 +369,13 @@ class PreviewTests(unittest.TestCase):
                     "row_count": 2, "display": display,
                 }
                 if count == 2:
-                    exec(compile(code, "PipelineType.ipynb", "exec"), namespace)
+                    exec(compile(code, "PipelineCalculation.ipynb", "exec"), namespace)
                     display.assert_called_once_with(persisted.orderBy.return_value.limit.return_value)
                     persisted.orderBy.assert_called_once_with("ProjectID", "ForecastMonth")
                     persisted.orderBy.return_value.limit.assert_called_once_with(100)
                 else:
                     with self.assertRaisesRegex(RuntimeError, "readback verification"):
-                        exec(compile(code, "PipelineType.ipynb", "exec"), namespace)
+                        exec(compile(code, "PipelineCalculation.ipynb", "exec"), namespace)
                     display.assert_not_called()
                 forecast.write.format.return_value.mode.return_value.saveAsTable.assert_called_once()
 

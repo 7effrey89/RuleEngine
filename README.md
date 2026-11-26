@@ -31,9 +31,9 @@ the project does not include credentials or another workspace's connections.
    .\Deploy-Forecast.ps1 -WorkspaceId "<your-workspace-guid>"
    ```
 
-   The script discovers `RuleDatabase`'s SQL endpoint, creates the `PipelineType`
+   The script discovers `RuleDatabase`'s SQL endpoint, creates the `PipelineCalculation`
    notebook bound to your Lakehouse. It does not execute the forecast.
-4. Open `PipelineType` in Fabric to inspect it, then run the notebook.
+4. Open `PipelineCalculation` in Fabric to inspect it, then run the notebook.
    The run appends to `Forecast_Lakehouse.dbo.fct_cowipipeline`; each run uses a
    new timestamp RunID.
 
@@ -45,7 +45,7 @@ To intentionally **replace the existing notebook definition**, use `-AllowOverwr
 this can overwrite edits in Fabric. It does not recreate SQL tables or delete
 forecast data.
 
-[PipelineType.ipynb](PipelineType.ipynb) is the notebook source and can also be
+[PipelineCalculation.ipynb](PipelineCalculation.ipynb) is the notebook source and can also be
 imported into Fabric manually. When importing it, set `rules_server` and
 `rules_database` to your SQL database's connection values and attach the
 Lakehouse. Keep workspace bindings, SQL connection values, and execution
